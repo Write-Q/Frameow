@@ -175,3 +175,21 @@ def test_library_owner_constraint_and_downgrade_guard(database_url):
         with pytest.raises(RuntimeError, match='拒绝丢弃'):
             command.downgrade(cfg, '0017_data_pins')
         assert client.get(LIB).json()[0]['documents'] == 1
+
+
+def test_four_libraries_allowed_and_five_rejected(database_url):
+    writer = CreativeModel()
+    with session(database_url, writer) as client:
+        keys = [library(client, '四库-' + str(i), 'witness token unique' + str(i))
+                for i in range(5)]
+        five = client.post('/api/projects', json=dict(
+            story='witness token', knowledge=dict(library_ids=keys)))
+        assert five.status_code == 422
+        response = client.post('/api/projects', json=dict(
+            story='witness token', knowledge=dict(library_ids=keys[:4])))
+        assert response.status_code == 201, response.text
+        project = response.json()
+        references = project['state']['writer_history'][0]['references']
+        assert [row['library_id'] for row in references] == keys[:4]
+        assert len(references) <= 5
+        assert sum(len(row['quote']) for row in references) <= 3000

@@ -43,7 +43,7 @@ window.WriterKnowledge = (() => {
     host.innerHTML = `
       <details class="wk-card"><summary>知识库与偏好卡 <span></span></summary>
         <div class="wk-settings">
-          <p class="hint">独立知识库可跨项目使用，最多选 3 个。所选资料的相关片段及偏好会发给编剧模型，随创作保存。偏好不作为事实依据。</p>
+          <p class="hint">独立知识库可跨项目使用，最多选 4 个。所选资料的相关片段及偏好会发给编剧模型，随创作保存。偏好不作为事实依据。</p>
           <div class="wk-sources"></div>
           <label class="wk-private"><input type="checkbox">同时检索本项目私有资料</label>
           <p role="status" class="wk-status"></p>
@@ -115,9 +115,9 @@ window.WriterKnowledge = (() => {
           input.value = id;
           input.checked = selected.has(id);
           input.onchange = () => {
-            if (input.checked && selected.size >= 3) {
+            if (input.checked && selected.size >= 4) {
               input.checked = false;
-              status.textContent = '最多选择三个独立知识库。';
+              status.textContent = '最多选择四个独立知识库。';
               return;
             }
             if (input.checked) selected.add(id); else selected.delete(id);

@@ -11,7 +11,7 @@ class StrictModel(BaseModel):
 
 class WriterKnowledge(StrictModel):
     """Explicit per-project scope. Preferences never count as cited facts."""
-    library_ids: list[UUID] = Field(default_factory=list, max_length=3)
+    library_ids: list[UUID] = Field(default_factory=list, max_length=4)
     include_project: bool = False
     mode: Literal['bm25', 'hybrid'] = 'bm25'
     priority: str = Field(default='', max_length=150)
