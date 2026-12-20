@@ -1,0 +1,24 @@
+{
+  "name": "FramePilot 视频创作知识库 v1",
+  "version": "1.0",
+  "date": "2026-12-20",
+  "notice": "面向无真人出镜的 AI 画面 + 旁白/字幕短视频。四库边界、来源规则与验收方式见 docs/superpowers/specs/2026-12-20-video-creator-knowledge-design.md。旧栖湾演示库独立保留，不并入本套资料。",
+  "libraries": [
+    {
+      "name": "视频创作 01 · 岁时考据库",
+      "dir": "libraries/01-seasonal-scholarship"
+    },
+    {
+      "name": "视频创作 02 · 电影叙事与视听语言库",
+      "dir": "libraries/02-film-language"
+    },
+    {
+      "name": "视频创作 03 · 东方美学库",
+      "dir": "libraries/03-eastern-aesthetics"
+    },
+    {
+      "name": "视频创作 04 · 通用 AIGC 库",
+      "dir": "libraries/04-general-aigc"
+    }
+  ]
+}

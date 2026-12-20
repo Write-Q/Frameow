@@ -1,0 +1,145 @@
+{
+  "视频创作 01 · 岁时考据库": [
+    {
+      "query": "2026年冬至交节是几月几号几点",
+      "mode": "bm25",
+      "expect_first_any": ["2026年冬至交节时刻"]
+    },
+    {
+      "query": "冬至三候蚯蚓结麋角解水泉动是什么意思",
+      "mode": "bm25",
+      "expect_first_any": ["冬至三候"]
+    },
+    {
+      "query": "数九是从冬至当天开始还是冬至逢壬日开始",
+      "mode": "bm25",
+      "expect_first_any": ["数九从哪天算起"]
+    },
+    {
+      "query": "冬至白昼最短为什么不是最冷的一天",
+      "mode": "hybrid",
+      "expect_first_any": ["冬至白昼最短为何不是最冷"]
+    },
+    {
+      "query": "九九消寒图九朵九瓣梅花怎么画",
+      "mode": "bm25",
+      "expect_first_any": ["九九消寒图"]
+    },
+    {
+      "query": "白居易邯郸冬至夜思家 原文",
+      "mode": "hybrid",
+      "expect_first_any": ["邯郸冬至夜思家"]
+    }
+  ],
+  "视频创作 02 · 电影叙事与视听语言库": [
+    {
+      "query": "30秒短片的结构和节拍怎么安排",
+      "mode": "bm25",
+      "expect_first_any": ["30–60 秒短片结构"]
+    },
+    {
+      "query": "开头三秒钩子怎么制造信息差",
+      "mode": "bm25",
+      "expect_first_any": ["开头三秒钩子"]
+    },
+    {
+      "query": "剪辑怎么遵守180度轴线和动作匹配",
+      "mode": "bm25",
+      "expect_first_any": ["剪辑连续性"]
+    },
+    {
+      "query": "无真人出镜怎么用背影侧影和手部表现人物",
+      "mode": "hybrid",
+      "expect_first_any": ["无真人出镜的人物表演"]
+    },
+    {
+      "query": "竖屏9:16构图字幕安全区怎么留",
+      "mode": "bm25",
+      "expect_first_any": ["竖屏 9:16"]
+    },
+    {
+      "query": "空镜和插入镜头有什么作用",
+      "mode": "bm25",
+      "expect_first_any": ["空镜与插入镜头"]
+    },
+    {
+      "query": "什么方法能做出高级感",
+      "mode": "hybrid",
+      "expect_first_any": ["高级感的可执行清单"]
+    }
+  ],
+  "视频创作 03 · 东方美学库": [
+    {
+      "query": "什么是意境 情景交融 境生于象外",
+      "mode": "bm25",
+      "expect_first_any": ["意境：情景交融"]
+    },
+    {
+      "query": "中式留白 负空间 声音留白 时间留白",
+      "mode": "bm25",
+      "expect_first_any": ["留白：负空间"]
+    },
+    {
+      "query": "计白当黑 邓石如 包世臣 出处",
+      "mode": "bm25",
+      "expect_first_any": ["计白当黑"]
+    },
+    {
+      "query": "气韵生动 谢赫六法 原文",
+      "mode": "bm25",
+      "expect_first_any": ["气韵生动"]
+    },
+    {
+      "query": "三远法 高远 深远 平远",
+      "mode": "bm25",
+      "expect_first_any": ["三远法"]
+    },
+    {
+      "query": "苏轼 诗中有画 画中有诗 王维",
+      "mode": "hybrid",
+      "expect_first_any": ["诗中有画、画中有诗"]
+    },
+    {
+      "query": "伪古风 符号堆砌 怎么避免",
+      "mode": "bm25",
+      "expect_first_any": ["伪古风识别"]
+    }
+  ],
+  "视频创作 04 · 通用 AIGC 库": [
+    {
+      "query": "图生视频提示词怎么写主体动作和镜头运动",
+      "mode": "bm25",
+      "expect_first_any": ["图生视频提示词"]
+    },
+    {
+      "query": "无真人出镜 人物一致性 背影 侧影 锚点",
+      "mode": "bm25",
+      "expect_first_any": ["无真人出镜人物一致性"]
+    },
+    {
+      "query": "TTS旁白 多音字 数字 试听怎么检查",
+      "mode": "hybrid",
+      "expect_first_any": ["TTS 旁白"]
+    },
+    {
+      "query": "AI生成内容发布前怎么标识 版权 肖像",
+      "mode": "bm25",
+      "expect_first_any": ["AI 生成内容标识"]
+    },
+    {
+      "query": "怎么算每个可发布成片的秒成本",
+      "mode": "bm25",
+      "expect_first_any": ["秒成本"]
+    },
+    {
+      "query": "Seedance 单首帧 时长 720p 声音限制",
+      "mode": "hybrid",
+      "expect_first_any": ["Seedance 能力事实卡"]
+    },
+    {
+      "query": "AI视频人脸漂移手部变形乱码怎么排查",
+      "mode": "bm25",
+      "expect_first_any": ["常见失败档案"]
+    }
+  ]
+}
