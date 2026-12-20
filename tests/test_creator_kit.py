@@ -3,6 +3,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+from app.knowledge_presets import KNOWLEDGE_PRESETS
+
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "docs" / "knowledge" / "short-video-creator"
 EXPECTED = [
@@ -24,6 +26,11 @@ def test_kit_loads_four_complete_libraries():
     libraries = load_importer().load_kit(KIT)
     assert [library["name"] for library in libraries] == EXPECTED
     assert all(len(library["docs"]) >= 14 for library in libraries)
+    for library in libraries:
+        guide = library["guide"]
+        assert guide and guide["summary"] and len(guide["topics"]) >= 3
+        assert len(guide["questions"]) >= 3
+    assert all(set(preset["library_names"]) <= set(EXPECTED) for preset in KNOWLEDGE_PRESETS)
     all_titles = set()
     for library in libraries:
         titles = [doc["title"] for doc in library["docs"]]

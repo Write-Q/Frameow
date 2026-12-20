@@ -17,6 +17,7 @@ class WriterKnowledge(StrictModel):
     priority: str = Field(default='', max_length=150)
     style: str = Field(default='', max_length=300)
     checks: str = Field(default='', max_length=300)
+    preset_id: str = Field(default='', max_length=80)
 
     @model_validator(mode='after')
     def validate_selection(self):

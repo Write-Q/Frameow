@@ -1,11 +1,13 @@
 """Project identity is checked in the API before data access."""
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 
 
 def register_data(metadata):
     libraries = sa.Table('fp_data_libraries', metadata,
         sa.Column('id', sa.UUID, primary_key=True),
-        sa.Column('name', sa.String(80), nullable=False, unique=True))
+        sa.Column('name', sa.String(80), nullable=False, unique=True),
+        sa.Column('guide', JSONB, nullable=True))
     versions = sa.Table('fp_data_versions', metadata,
         sa.Column('id', sa.UUID, primary_key=True),
         sa.Column('project_id', sa.String(64)),

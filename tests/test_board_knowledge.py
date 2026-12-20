@@ -210,3 +210,24 @@ def test_preferences_only_never_searches_or_invents_sources(setup, monkeypatch):
     payload = json.loads(planner.calls[0][1][1]['content'])
     assert payload['writer_preferences']['style'] == '留白'
     assert payload['project_evidence'] == []
+
+
+def test_four_libraries_flow_to_storyboard_evidence(setup):
+    client, planner, _ = setup
+    keys = [library(client, '四库流程-' + str(i), '钥匙是第' + str(i) + '号线索。')
+            for i in range(4)]
+    selection = dict(library_ids=keys, priority='钥匙', style='留白',
+                     checks='核对出处', mode='bm25')
+    project = client.post('/api/projects', json=dict(story=STORY, knowledge=selection)).json()
+    assert submit(client, project, 'confirm').is_success
+    result = client.post(endpoint(project['id']), json=request(client)).json()
+    assert result['status'] == 'succeeded', result
+    evidence = result['manifest']['project_evidence']
+    assert {row['library_id'] for row in evidence} == set(keys)
+    assert len(evidence) <= 5
+    assert sum(len(row['quote']) for row in evidence) <= 3000
+    sent = json.loads(planner.calls[0][1][1]['content'])
+    assert sent['project_evidence'] == evidence
+    assert sent['writer_preferences'] == {
+        'priority': '钥匙', 'style': '留白', 'checks': '核对出处'}
+    assert result['manifest']['knowledge']['preferences'] == sent['writer_preferences']

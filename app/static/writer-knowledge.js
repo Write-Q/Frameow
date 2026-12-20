@@ -2,6 +2,7 @@
 // Each form owns its selection. Never infer consent from a recent project or library.
 window.WriterKnowledge = (() => {
   const base = '/api/knowledge/libraries';
+  const presetsUrl = '/api/knowledge/presets';
   const fields = ['priority', 'style', 'checks'];
   const node = (tag, text) => {
     const el = document.createElement(tag);
@@ -36,6 +37,7 @@ window.WriterKnowledge = (() => {
     const saved = state?.writer_knowledge;
     const entries = state?.writer_history || [];
     const selected = new Set(saved?.library_ids || []);
+    let appliedPreset = saved?.preset_id || '';
     const editable = !project || !!project.interrupt;
     host.hidden = state?.mode==='direct' || (!editable && !entries.length);
     host.classList.add('writer-kb');
@@ -43,8 +45,13 @@ window.WriterKnowledge = (() => {
     host.innerHTML = `
       <details class="wk-card"><summary>知识库与偏好卡 <span></span></summary>
         <div class="wk-settings">
-          <p class="hint">独立知识库可跨项目使用，最多选 4 个。所选资料的相关片段及偏好会发给编剧模型，随创作保存。偏好不作为事实依据。</p>
+          <p class="hint">独立知识库可跨项目使用，最多选 4 个；不填偏好也能按默认关键词检索。所选资料的相关片段及偏好会发给编剧模型，随创作保存。偏好不作为事实依据。</p>
           <div class="wk-sources"></div>
+          <div class="wk-presets" hidden>
+            <h4>不知道从哪开始？套用推荐方案</h4>
+            <div class="wk-preset-list"></div>
+            <p class="hint">套用会勾选对应知识库并填入偏好，之后仍可修改。</p>
+          </div>
           <label class="wk-private"><input type="checkbox">同时检索本项目私有资料</label>
           <p role="status" class="wk-status"></p>
           <button type="button" class="secondary wk-refresh">刷新知识库</button>
@@ -62,6 +69,10 @@ window.WriterKnowledge = (() => {
           <label>检索方式<select class="wk-mode"><option value="bm25">关键词 · BM25</option><option value="hybrid">混合 · BM25 + 向量</option></select></label>
           <label>优先查什么<input class="wk-priority" maxlength="150" placeholder="例如，产品材质、颜色与功能"></label>
           <label>倾向怎么拍<textarea class="wk-style" rows="2" maxlength="300" placeholder="例如，自然光，尽量用动作交代功能"></textarea></label>
+          <div class="wk-style-quick" hidden>
+            <span class="hint">风格快捷</span>
+            <div class="wk-style-list"></div>
+          </div>
           <label>额外检查什么<textarea class="wk-checks" rows="2" maxlength="300" placeholder="例如，核对产品颜色和使用条件"></textarea></label>
           <p class="hint wk-note">改动随选方向、改稿或复审生效。确认和失败重试沿用原记录。</p>
         </div>
@@ -92,12 +103,71 @@ window.WriterKnowledge = (() => {
       if (current?.sources.length) labels.push('上次命中 '+current.references.length+' 段');
       find('summary span').textContent = labels.join(' · ');
     }
+    let libraryCatalog = [];
+    function renderPresets(data) {
+      const presets = Array.isArray(data?.presets) ? data.presets : [];
+      const styles = Array.isArray(data?.styles) ? data.styles : [];
+      const presetList = find('.wk-preset-list');
+      const styleList = find('.wk-style-list');
+      presetList.replaceChildren();
+      styleList.replaceChildren();
+      for (const preset of presets) {
+        const row = document.createElement('div');
+        row.className = 'wk-preset';
+        const button = node('button', '套用「' + preset.name + '」');
+        button.type = 'button';
+        button.className = 'secondary wk-preset-btn';
+        button.onclick = () => applyPreset(preset);
+        row.append(button, node('p', preset.description || ''));
+        presetList.append(row);
+      }
+      for (const preset of styles) {
+        const button = node('button', preset.name);
+        button.type = 'button';
+        button.className = 'secondary';
+        button.title = preset.style || '';
+        button.onclick = () => {
+          appliedPreset = '';
+          find('.wk-style').value = preset.style || '';
+          status.textContent = '已填入「' + preset.name + '」风格，可继续修改。';
+          summary();
+        };
+        styleList.append(button);
+      }
+      find('.wk-presets').hidden = !presets.length;
+      find('.wk-style-quick').hidden = !styles.length;
+    }
+    function applyPreset(preset) {
+      const names = Array.isArray(preset.library_names) ? preset.library_names : [];
+      const missing = names.filter(name => !libraryCatalog.some(library => library.name === name));
+      if (missing.length) {
+        status.textContent = '这套推荐所需的知识库不在当前清单中：' + missing.join('、');
+        return;
+      }
+      if (names.length > 4) {
+        status.textContent = '推荐方案超过四个知识库，未套用。';
+        return;
+      }
+      selected.clear();
+      for (const name of names) selected.add(libraryCatalog.find(library => library.name === name).id);
+      for (const input of find('.wk-sources').querySelectorAll('input[type=checkbox]')) {
+        input.checked = selected.has(input.value);
+      }
+      mode.value = preset.mode || 'bm25';
+      for (const k of fields) find('.wk-'+k).value = preset[k] || '';
+      appliedPreset = preset.id || '';
+      status.textContent = '已套用「' + preset.name + '」，可继续修改。';
+      summary();
+    }
     let generation = 0;
     async function refresh(preferred) {
       const ticket = ++generation;
       status.textContent = '读取中…';
       try {
-        const libraries = await api(base);
+        const [libraries, presetData] = await Promise.all([
+          api(base),
+          api(presetsUrl).catch(() => ({presets: [], styles: []})),
+        ]);
         if (ticket !== generation) return;
         const previous = preferred || target.value;
         target.replaceChildren(new Option('选择导入目标', ''));
@@ -108,7 +178,10 @@ window.WriterKnowledge = (() => {
         for (const id of selected) {
           if (!libraries.some(l=>l.id===id)) libraries.push({id,name:'不可用的库，请取消选择',documents:0});
         }
-        for (const {id,name,documents} of libraries) {
+        libraryCatalog = libraries;
+        for (const {id,name,documents,guide} of libraries) {
+          const row = document.createElement('div');
+          row.className = 'wk-lib';
           const label = document.createElement('label');
           const input = document.createElement('input');
           input.type = 'checkbox';
@@ -121,12 +194,37 @@ window.WriterKnowledge = (() => {
               return;
             }
             if (input.checked) selected.add(id); else selected.delete(id);
+            appliedPreset = '';
             status.textContent = '';
             summary();
           };
           label.append(input,node('span',name+' · '+documents+' 篇'));
-          list.append(label);
+          row.append(label);
+          if (guide) {
+            if (guide.summary) {
+              const summaryText = node('p', guide.summary);
+              summaryText.className = 'wk-guide-text';
+              row.append(summaryText);
+            }
+            if (Array.isArray(guide.topics) && guide.topics.length) {
+              const topics = document.createElement('div');
+              topics.className = 'wk-topics';
+              for (const topic of guide.topics) topics.append(node('span', topic));
+              row.append(topics);
+            }
+            if (Array.isArray(guide.questions) && guide.questions.length) {
+              const details = document.createElement('details');
+              details.className = 'wk-questions';
+              details.append(node('summary', '示例问题'));
+              const items = document.createElement('ul');
+              for (const question of guide.questions) items.append(node('li', question));
+              details.append(items);
+              row.append(details);
+            }
+          }
+          list.append(row);
         }
+        renderPresets(presetData);
         status.textContent = libraries.length ? '' : '还没有独立知识库，可在下方创建。';
       } catch (e) {
         status.textContent = '知识库清单读取失败，已保留原选择。'+e.message;
@@ -158,7 +256,10 @@ window.WriterKnowledge = (() => {
       finally { fieldset.disabled = false; }
     }
     card.ontoggle = () => { if (card.open && editable) refresh(); };
-    card.oninput = summary;
+    card.oninput = e => {
+      if (e.target.matches('.wk-priority,.wk-style,.wk-checks,.wk-mode')) appliedPreset = '';
+      summary();
+    };
     card.onkeydown = e => { if (e.key==='Enter' && e.target.tagName==='INPUT') e.preventDefault(); };
     find('.wk-refresh').onclick = () => refresh();
     find('.wk-create').onclick = () => manage(true);
@@ -168,6 +269,7 @@ window.WriterKnowledge = (() => {
       request() {
         const knowledge = {library_ids:[...selected], include_project:privateInput.checked, mode:mode.value};
         for (const k of fields) knowledge[k] = find('.wk-'+k).value.trim();
+        if (appliedPreset) knowledge.preset_id = appliedPreset;
         const active = selected.size || privateInput.checked || fields.some(k=>knowledge[k]);
         return active ? {knowledge} : saved ? {knowledge:{}} : {};
       },
@@ -177,6 +279,7 @@ window.WriterKnowledge = (() => {
         for (const input of find('.wk-sources').querySelectorAll('input')) input.checked = false;
         for (const k of fields) find('.wk-'+k).value = '';
         mode.value = 'bm25';
+        appliedPreset = '';
         card.open = false;
         summary();
       },

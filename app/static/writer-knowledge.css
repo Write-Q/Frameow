@@ -14,3 +14,18 @@
 .writer-kb .wk-card blockquote { margin:6px 0; padding:6px 12px; white-space:pre-wrap; border-left:3px solid var(--fw-pri); background:var(--fw-soft) }
 .writer-kb .wk-card strong { display:block; margin-top:12px; font-size:13px }
 .writer-kb .wk-history:not(:empty) { padding-bottom:12px }
+.writer-kb .wk-lib { margin:6px 0 10px }
+.writer-kb .wk-lib .wk-guide-text { margin:4px 0 4px 25px; font-size:12px; line-height:1.55 }
+.writer-kb .wk-topics { display:flex; flex-wrap:wrap; gap:5px; margin:4px 0 6px 25px }
+.writer-kb .wk-topics span { padding:2px 7px; border:1px solid var(--fw-line); border-radius:999px; font-size:11px; color:var(--fw-sub); background:var(--fw-paper) }
+.writer-kb .wk-lib details.wk-questions { margin:2px 0 8px 25px; border-top:0 }
+.writer-kb .wk-lib details.wk-questions summary { padding:4px 0; font-size:12px; font-weight:500; color:var(--fw-sub) }
+.writer-kb .wk-questions ul { margin:4px 0 6px; padding-left:18px; font-size:12px; line-height:1.6; color:var(--fw-sub) }
+.writer-kb .wk-presets { margin:12px 0; padding:10px 12px; border:1px dashed var(--fw-line); border-radius:10px }
+.writer-kb .wk-presets h4 { margin:0 0 6px; font-size:13px }
+.writer-kb .wk-preset { margin:6px 0 }
+.writer-kb .wk-preset-btn { width:100%; text-align:left }
+.writer-kb .wk-preset p { margin:4px 0 0; font-size:12px }
+.writer-kb .wk-style-quick { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:2px 0 8px }
+.writer-kb .wk-style-list { display:flex; flex-wrap:wrap; gap:6px }
+.writer-kb .wk-style-list button { padding:3px 9px; font-size:12px }

@@ -5,13 +5,14 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from sqlalchemy import text
 from app.data_embedding import DataSettings, OllamaEmbedding
 from app.data_pins import pins
 from app.data_ranking import BM25Index, CANDIDATES, fuse
 from app.data_reranker import LocalReranker
 from app.data_qa import ProjectReader, respond, select_config
+from app.knowledge_presets import KNOWLEDGE_PRESETS, STYLE_PRESETS
 from app.production.contracts import ProfileRef
 
 SIZE, OVERLAP = 480, 64
@@ -71,6 +72,25 @@ class Input(BaseModel):
 
 class Library(Input):
     name: str = Field(max_length=80)
+
+
+class LibraryGuide(BaseModel):
+    """Optional display guidance; it is never a fact, citation or saved preference."""
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    summary: str = Field(min_length=1, max_length=200)
+    topics: list[str] = Field(default_factory=list, max_length=8)
+    questions: list[str] = Field(default_factory=list, max_length=5)
+
+    @field_validator('topics', 'questions')
+    @classmethod
+    def guide_items(cls, value):
+        cleaned = []
+        for item in value:
+            item = item.strip()
+            if not item or '\x00' in item or len(item) > 160:
+                raise ValueError('说明条目须为 1 至 160 字的非空文本')
+            cleaned.append(item)
+        return cleaned
 
 
 class Source(Input):
@@ -409,7 +429,7 @@ def make_router(model=None, searcher=None, *, settings=None, planner=None, reran
         with request.app.state.stories.repo.engine.connect() as conn:
             check_libraries(conn)
             return [dict(r) for r in conn.execute(text("""
-                SELECT l.id, l.name, count(DISTINCT v.title) AS documents
+                SELECT l.id, l.name, l.guide, count(DISTINCT v.title) AS documents
                 FROM fp_data_libraries l LEFT JOIN fp_data_versions v ON v.library_id=l.id
                 GROUP BY l.id ORDER BY l.name
             """)).mappings()]
@@ -425,6 +445,18 @@ def make_router(model=None, searcher=None, *, settings=None, planner=None, reran
             if not row:
                 raise HTTPException(409, '已有同名知识库')
             return dict(row)
+
+    @libraries.put('/{library_id}/guide')
+    def save_library_guide(library_id: UUID, guide: LibraryGuide, request: Request):
+        with request.app.state.stories.repo.engine.begin() as conn:
+            check_libraries(conn)
+            updated = conn.execute(text("""
+                UPDATE fp_data_libraries SET guide=CAST(:guide AS jsonb)
+                WHERE id=:library_id RETURNING id
+            """), dict(library_id=library_id, guide=guide.model_dump_json())).first()
+            if not updated:
+                raise HTTPException(404, '知识库不存在')
+        return dict(guide=guide.model_dump(mode='json'))
 
     @libraries.get('/{library_id}/sources')
     def library_sources(library_id: UUID, request: Request):
@@ -446,7 +478,14 @@ def make_router(model=None, searcher=None, *, settings=None, planner=None, reran
     def library_reference(library_id: UUID, vid: UUID, ordinal: int, request: Request):
         return reference(library_id, vid, ordinal, request)
 
+    knowledge = APIRouter(prefix='/api/knowledge', tags=['知识库'])
+
+    @knowledge.get('/presets')
+    def library_presets():
+        return dict(presets=list(KNOWLEDGE_PRESETS), styles=list(STYLE_PRESETS))
+
     routes = APIRouter()
     routes.include_router(router)
     routes.include_router(libraries)
+    routes.include_router(knowledge)
     return routes

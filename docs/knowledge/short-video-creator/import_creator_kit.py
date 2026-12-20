@@ -16,7 +16,7 @@ def field(value, label, limit):
 
 
 def load_kit(root=ROOT):
-    """Return ordered [{name, docs: [{title, body, path}]}] and validate every source file."""
+    """Return ordered [{name, guide, docs: [{title, body, path}]}] and validate every source file."""
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8-sig"))
     libraries = []
     names = set()
@@ -48,19 +48,23 @@ def load_kit(root=ROOT):
             docs.append(dict(title=title, body=body, path=path.name))
         if not docs:
             raise ValueError(f"「{name}」没有 Markdown 文档")
-        libraries.append(dict(name=name, docs=docs))
+        guide = entry.get("guide")
+        if guide is not None and not isinstance(guide, dict):
+            raise ValueError(f"「{name}」的 guide 须为对象或省略")
+        libraries.append(dict(name=name, guide=guide, docs=docs))
     if not libraries:
         raise ValueError("清单没有知识库")
     return libraries
 
 
-def request(port, suffix="", payload=None):
+def request(port, suffix="", payload=None, method=None):
     """Call only the loopback knowledge-library API, without proxies or redirects."""
     conn = HTTPConnection("127.0.0.1", port, timeout=300)
     path = "/api/knowledge/libraries" + suffix
     try:
         body = None if payload is None else json.dumps(payload, ensure_ascii=False).encode()
-        conn.request("GET" if body is None else "POST", path, body, {"Content-Type": "application/json"})
+        verb = method or ("GET" if body is None else "POST")
+        conn.request(verb, path, body, {"Content-Type": "application/json"})
         response = conn.getresponse()
         raw = response.read()
         if not 200 <= response.status < 300:
@@ -107,6 +111,9 @@ def apply_kit(api, libraries):
         missing = set(docs) - inspect_library(api, name, library_id, docs)
         if missing:
             raise ValueError(f"「{name}」回读缺少 {', '.join(sorted(missing))}")
+        if library.get("guide") is not None:
+            api(f"/{library_id}/guide", library["guide"], "PUT")
+            print(f"「{name}」已写入说明与示例问题")
         print(f"「{name}」已核对 {len(docs)} 篇原文")
     print(f"导入完成，新增 {added} 篇")
 
@@ -125,7 +132,7 @@ def main():
             for doc in library["docs"]:
                 print(f"  {doc['title']}（{len(doc['body'])} 字）")
         if args.apply:
-            apply_kit(lambda suffix="", payload=None: request(args.port, suffix, payload), libraries)
+            apply_kit(lambda suffix="", payload=None, method=None: request(args.port, suffix, payload, method), libraries)
         else:
             print("离线预览完成。加 --apply 可导入，导入期间请勿同时编辑这些库。")
     except (OSError, HTTPException, KeyError, TypeError, ValueError) as exc:

@@ -6,19 +6,39 @@
   "libraries": [
     {
       "name": "视频创作 01 · 岁时考据库",
-      "dir": "libraries/01-seasonal-scholarship"
+      "dir": "libraries/01-seasonal-scholarship",
+      "guide": {
+        "summary": "查二十四节气、冬至交节时刻、三候、数九民俗与诗文出处；重事实依据与适用边界。",
+        "topics": ["节气历法", "物候生态", "民俗饮食", "古典诗文", "误传核对"],
+        "questions": ["2026 年冬至是几月几号几点交节？", "冬至三候分别是什么，出自哪里？", "数九和九九消寒图是怎么算、怎么画的？"]
+      }
     },
     {
       "name": "视频创作 02 · 电影叙事与视听语言库",
-      "dir": "libraries/02-film-language"
+      "dir": "libraries/02-film-language",
+      "guide": {
+        "summary": "查短片结构、钩子、分镜、景别、光线、色彩、剪辑与声音；把故事变成镜头。",
+        "topics": ["短片结构", "分镜", "构图光线", "剪辑声音", "人物表演"],
+        "questions": ["30–60 秒短片怎么安排节拍和钩子？", "无真人出镜时怎么用背影、侧影表演？", "怎么用声音和剪辑完成一个转场？"]
+      }
     },
     {
       "name": "视频创作 03 · 东方美学库",
-      "dir": "libraries/03-eastern-aesthetics"
+      "dir": "libraries/03-eastern-aesthetics",
+      "guide": {
+        "summary": "查意境、留白、虚实、气韵、诗画、园林、意象与高级感；重审美判断与来源。",
+        "topics": ["意境留白", "气韵六法", "诗画园林", "传统色彩", "意象与误用"],
+        "questions": ["什么是意境，和漂亮画面有什么区别？", "计白当黑、留白应该怎么理解和运用？", "为什么堆红灯笼、金色不叫新中式高级感？"]
+      }
     },
     {
       "name": "视频创作 04 · 通用 AIGC 库",
-      "dir": "libraries/04-general-aigc"
+      "dir": "libraries/04-general-aigc",
+      "guide": {
+        "summary": "查通用 AIGC 的提示词、首帧、图生视频、人物一致性、TTS、字幕、成本与验收。",
+        "topics": ["生成式AI基础", "提示词与首帧", "视频与一致性", "TTS字幕", "成本评测"],
+        "questions": ["图生视频怎么写主体动作和镜头运动？", "无真人出镜时怎么保持人物一致？", "AI 生成内容发布前要注意哪些标识和版权？"]
+      }
     }
   ]
 }
