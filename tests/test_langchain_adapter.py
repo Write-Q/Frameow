@@ -5,8 +5,10 @@ from langchain_deepseek import ChatDeepSeek
 from app.provider import DeepSeekProvider, ProviderError
 
 
-def test_real_langchain_adapter_with_mock_http(monkeypatch):
+@pytest.mark.parametrize('thinking', ['', 'disabled'])
+def test_real_langchain_adapter_with_mock_http(monkeypatch, thinking):
     monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-only')
+    monkeypatch.setenv('DEEPSEEK_THINKING', thinking)
     seen = []
     def handle(request):
         seen.append(json.loads(request.content))
@@ -21,6 +23,10 @@ def test_real_langchain_adapter_with_mock_http(monkeypatch):
         assert result == {'issues': []}
         assert usage['total_tokens'] == 16
         assert seen[0]['response_format'] == {'type':'json_object'}
+        if thinking:
+            assert seen[0]['thinking'] == {'type': 'disabled'}
+        else:
+            assert 'thinking' not in seen[0]
         assert [m['role'] for m in seen[0]['messages']] == ['system','user']
         assert json.loads(seen[0]['messages'][1]['content'])['draft'] == 'test {story}'
 

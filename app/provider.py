@@ -43,11 +43,16 @@ class DeepSeekProvider:
         self.model = os.getenv('DEEPSEEK_MODEL', 'deepseek-chat')
         self._owns_client = client is None
         self.client = client or httpx.Client(timeout=httpx.Timeout(90, connect=15))
+        # Current DeepSeek models enable thinking by default. The writer can opt
+        # out so its bounded response budget stays available for structured output.
+        writer_options = {'extra_body': {'thinking': {'type': 'disabled'}}} if (
+            os.getenv('DEEPSEEK_THINKING', '').strip().lower() == 'disabled'
+        ) else {}
         # 缺少密钥时仍允许启动工作台，由 generate 返回可读错误。
         self.chat_model = ChatDeepSeek(
             model=self.model, api_key=self.key or 'not-configured',
             api_base=self.base_url, temperature=0.2, max_tokens=5000,
-            timeout=90, max_retries=0, http_client=self.client,
+            timeout=90, max_retries=0, http_client=self.client, **writer_options,
         )
         self.prompt = ChatPromptTemplate.from_messages([
             ('system', '{instructions}'), ('human', '{payload_json}'),
