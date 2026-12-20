@@ -12,6 +12,7 @@ from app.data_agent import CharacterEmbedding
 from app.data_embedding import DataSettings
 from app.database import ROOT
 from app.main import create_app
+from tests.test_creator_kit import KIT, load_importer
 from tests.test_story import STORY
 from tests.test_writer_module import CreativeModel
 
@@ -193,3 +194,71 @@ def test_four_libraries_allowed_and_five_rejected(database_url):
         assert [row['library_id'] for row in references] == keys[:4]
         assert len(references) <= 5
         assert sum(len(row['quote']) for row in references) <= 3000
+
+
+def test_houguang_brief_delivers_four_libraries_to_writer(database_url):
+    class RecordingWriter(CreativeModel):
+        def generate(self, task, payload, schema):
+            result, usage = super().generate(task, payload, schema)
+            if task == 'brainstorm':
+                result['directions'][0] = {
+                    'title': '守到天明',
+                    'outline': '提灯旅人穿越雪原，在冰湖边守过冬至长夜，望见远山日出。',
+                }
+            return result, usage
+
+    brief = (
+        '《候光》是一条可在自媒体平台发布的冬至短片。从北半球一年中最长的夜晚守到日出，'
+        '用冬至第三候“水泉动”、传统说法“冬至一阳生”和“白昼自此渐长”表达黑夜过后的变化。'
+        '雪原、远山、冰湖提供空间尺度，提灯旅人是情绪主体。'
+        '先让观众认出行走中的那盏灯，再让旅人在湖边停下，最后用日出回应等待。'
+    )
+    constraints = (
+        '35–45 秒，9:16 竖屏。无真人出镜，AI 画面加克制的旁白或字幕。'
+        '用背影、侧影和局部动作，不依赖正脸或口型。冷蓝灰为底，日出只给一点暖金，'
+        '采用慢推、慢移或固定机位，留出雪地、天空和声音的空间。'
+        '不做纯风景拼贴、九九消寒图的案头路线或冬至饮食科普。'
+    )
+    writer = RecordingWriter(idea=True)
+    with session(database_url, writer) as client:
+        libraries = load_importer().load_kit(KIT)
+        ids = {lib['name']: library(client, lib['name']) for lib in libraries}
+        for lib in libraries:
+            for doc in lib['docs']:
+                source = {field: doc[field] for field in ('title', 'body')}
+                result = client.post(f"{LIB}/{ids[lib['name']]}/sources", json=source)
+                assert result.is_success, (doc['path'], result.text)
+        preset = next(preset for preset in client.get('/api/knowledge/presets').json()['presets']
+                      if preset['id'] == 'new-chinese-winter-film')
+        selection = {field: preset[field] for field in ('mode', 'priority', 'style', 'checks')}
+        selection.update(library_ids=[ids[name] for name in preset['library_names']], preset_id=preset['id'])
+
+        result = client.post('/api/projects', json=dict(
+            story=brief, constraints=constraints, mode='collaborative', knowledge=selection))
+        assert result.status_code == 201, result.text
+        project = result.json()
+        result = submit(client, project, 'choose', direction_id=project['state']['directions'][0]['id'])
+        assert result.is_success, result.text
+        history = result.json()['state']['writer_history']
+        assert writer.calls == ['extract', 'brainstorm', 'compose', 'review']
+        assert 'project_evidence' not in writer.payloads[0][1]
+
+        for (_, payload), saved in zip(writer.payloads[1:], (history[0], history[1], history[1]), strict=True):
+            evidence = payload['project_evidence']
+            assert evidence == saved['references']
+            assert {ref['library_id'] for ref in evidence} == set(ids.values())
+            assert len(evidence) <= 5
+            assert sum(len(ref['quote']) for ref in evidence) <= 3000
+            seasonal = '\n'.join(ref['quote'] for ref in evidence
+                                 if ref['library_id'] == ids[libraries[0]['name']])
+            for claim, attribution in [
+                ('水泉动是冬至第三候', '《月令七十二候集解·冬至》'),
+                ('冬至一阳生是传统阴阳观念', '《周易》'),
+                ('白昼渐长是北半球冬至之后的天文趋势', '中国气象局'),
+            ]:
+                assert claim in seasonal and attribution in seasonal, (claim, seasonal)
+            for ref in evidence:
+                citation = client.get(
+                    f"{LIB}/{ref['library_id']}/versions/{ref['version_id']}/chunks/{ref['ordinal']}")
+                assert citation.is_success, citation.text
+                assert citation.json()['body'][ref['begin_at']:ref['end_at']] == ref['quote']
